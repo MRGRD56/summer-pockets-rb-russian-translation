@@ -16,15 +16,15 @@ The baseline package has 517 script entries. The 441 TSVs contain editable recor
 
 Use natural spoken Russian, consistent ё, «ёлочки», dialogue dashes and a single ellipsis. Preserve the comic beat, pauses, stutters and meaningful unfinished phrases. Check how a line sounds read aloud. Keep intentional child speech and distinctions between ты and вы. A speaker label can conceal an identity. Preserve the reveal point. Check pronouns and past-tense gender again whenever the narrator changes.
 
-Use Polivanov transliteration from Japanese readings. Do not infer spellings from English romanization or supply unsupported readings for staff. Keep the conventions already used by this project.
+Use Polivanov transliteration from Japanese readings. Do not infer spellings from English romanization or supply unsupported readings for staff. Preserve Japanese family name order in introductions. Keep Цумуги Вендерс in that order. Before a name is revealed, check the speaker's age in context when translating 女の子 or 少女.
 
 | Context | Established forms |
 | --- | --- |
-| Protagonist, nickname | Хайри Такахара, Пайри |
+| Protagonist, nickname | Такахара Хайри, Пайри |
 | Island and town | Торисиродзима, Торисиро |
-| Names | Сироха Нарусэ, Ао Соракадо, Аи, Камомэ Кусима, Цумуги Вендерс |
-| Names | Мики Номура, Номики, Сидзуку Мидзуори, Сики Камияма, Уми |
-| Friends and family | Рёити Митани, Тэндзэн Кано, Кёко, Кобато, Нанами, Инари, Саги |
+| Names | Нарусэ Сироха, Соракадо Ао, Аи, Кусима Камомэ, Цумуги Вендерс |
+| Names | Номура Мики, Номики, Мидзуори Сидзуку, Камияма Сики, Уми |
+| Friends and family | Митани Рёити, Кано Тэндзэн, Кёко, Кобато, Нанами, Инари, Саги |
 | Address | -сан, -тян, -кун, -сама, -сэмпай, -сэнсэй, братик |
 | Recurring terms | молодёжный союз, жареный рис, «Паринглс», Мугю, досукой |
 | Games | симамон, «Битва симамонов», Король острова, симапонг, Гэмбу |
