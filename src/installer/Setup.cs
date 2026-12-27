@@ -11,7 +11,7 @@ using System.Text;
 [assembly: AssemblyTitle("Summer Pockets REFLECTION BLUE — Русская версия")]
 [assembly: AssemblyDescription("Установка и удаление перевода для английской версии игры")]
 [assembly: AssemblyProduct("Summer Pockets REFLECTION BLUE · RU")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace SummerRU
 {
@@ -115,8 +115,9 @@ namespace SummerRU
                 }
             }
             using (var b = new LinearGradientBrush(new Rectangle(-1, 0, 554, 163), Color.FromArgb(148, 7, 67, 113), Color.FromArgb(0, 7, 67, 113), 0f)) g.FillRectangle(b, 0, 0, 550, 163);
-            Print(g, "Summer Pockets", "Georgia", 44, FontStyle.Italic, 29, 30);
-            Print(g, "R E F L E C T I O N   B L U E", "Segoe UI", 15, FontStyle.Bold, 32, 89);
+            Print(g, "Summer Pockets", "Georgia", 44, FontStyle.Italic, 29, 14);
+            Print(g, "R E F L E C T I O N   B L U E", "Segoe UI", 15, FontStyle.Bold, 32, 72);
+            Print(g, "by MRGRD56", "Georgia", 17, FontStyle.Italic, 32, 98);
         }
     }
 
