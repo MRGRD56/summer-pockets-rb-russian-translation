@@ -117,7 +117,7 @@ namespace SummerRU
             using (var b = new LinearGradientBrush(new Rectangle(-1, 0, 554, 163), Color.FromArgb(148, 7, 67, 113), Color.FromArgb(0, 7, 67, 113), 0f)) g.FillRectangle(b, 0, 0, 550, 163);
             Print(g, "Summer Pockets", "Georgia", 44, FontStyle.Italic, 29, 14);
             Print(g, "R E F L E C T I O N   B L U E", "Segoe UI", 15, FontStyle.Bold, 32, 72);
-            Print(g, "by MRGRD56", "Georgia", 17, FontStyle.Italic, 32, 98);
+            Print(g, "Нейроперевод от MRGRD56", "Segoe UI Semibold", 16, FontStyle.Regular, 32, 98);
         }
     }
 
