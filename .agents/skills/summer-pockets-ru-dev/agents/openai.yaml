@@ -1,0 +1,4 @@
+interface:
+  display_name: "Develop the Summer Pockets RB Translation"
+  short_description: "Edit Russian text and art, test and build the patch"
+  default_prompt: "Use $summer-pockets-ru-dev to review a Russian scene against the Japanese source, correct it and test the rebuilt Summer Pockets REFLECTION BLUE patch."

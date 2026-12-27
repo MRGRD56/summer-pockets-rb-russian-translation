@@ -1,0 +1,14 @@
+2	text	null
+3	text	null
+4	text	null
+5	text	null
+6	text	null
+7	text	null
+8	choice	"Сохранить"
+9	choice	"Загрузить"
+10	choice	"Увеличить значение флага A"
+11	choice	"Назад"
+14	raw	"Выберите папку для сохранения"
+15	raw	"Игра сохранена."
+18	raw	"Выберите изображение"
+19	raw	"Игра загружена."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Install Summer Pockets RB in Russian"
+  short_description: "Check a game build, install or adapt the RU patch"
+  default_prompt: "Use $summer-pockets-ru-install to check my Summer Pockets REFLECTION BLUE installation and install or adapt the Russian patch while preserving my saves."
