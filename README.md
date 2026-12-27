@@ -53,6 +53,6 @@ $summer-pockets-ru-dev Сверь первые реплики на пароме 
 
 ## О проекте
 
-В `ru` лежат редактируемые русские тексты и шрифты, в `src` — код сборки, вёрстки и установщика. В переводе и вычитке участвовали ИИ-агенты Codex, модели: GPT-6.3 Astra, GPT-6.1 Terra, GPT-6 Luna. Для работы с ресурсами используется [SiglusSceneScriptUtility](https://github.com/Jirehlov/SiglusSceneScriptUtility).
+В `ru` лежат редактируемые русские тексты и шрифты, в `src` — код сборки, вёрстки и установщика. В переводе и вычитке участвовали ИИ-агенты Codex с моделями GPT-6.3 Astra, GPT-6.1 Terra, GPT-6 Luna. Для работы с ресурсами используется [SiglusSceneScriptUtility](https://github.com/Jirehlov/SiglusSceneScriptUtility).
 
 Код проекта распространяется по [GNU GPL v3](LICENSE). У шрифтов [собственные лицензии SIL OFL](ru/fonts). Права на [оригинальную игру](https://key.visualarts.gr.jp/summer_rb/) принадлежат Key и Visual Arts. Установщик собирает русские ресурсы из файлов вашей копии. Сама игра, японский сценарий, оригинальные иллюстрации, аудио и личные сохранения в поставку не входят.
