@@ -25,9 +25,13 @@ Use Polivanov transliteration from Japanese readings. Do not infer spellings fro
 | Names | Нарусэ Сироха, Соракадо Ао, Аи, Кусима Камомэ, Цумуги Вендерс |
 | Names | Номура Мики, Номики, Мидзуори Сидзуку, Камияма Сики, Уми |
 | Friends and family | Митани Рёити, Кано Тэндзэн, Кёко, Кобато, Нанами, Инари, Саги |
-| Address | -сан, -тян, -кун, -сама, -сэмпай, -сэнсэй, братик |
+| Address | -сан, -тян, -кун, -сама, -сэмпай, -сенсей, братик |
+| Established Russian spellings | сашими, темпура, сенсей, саке, цундере, вакаме, шисо |
+| Retain these readings | сэмпай, моти, даси, куноити, кабэдон, сэппуку, караагэ, рамунэ, сётю, сёдзё, сэмбэй |
 | Recurring terms | молодёжный союз, жареный рис, «Паринглс», Мугю, досукой |
 | Games | симамон, «Битва симамонов», Король острова, симапонг, Гэмбу |
+
+Use neuter singular agreement for сашими. In 011:130, Umi contrasts the sounds «са-са-ми» and «са-си-ми». Preserve the syllables and the later сасами / хасами joke. Keep Камэкамэха in both the dialogue and achievement, as the parody depends on the repeated syllables.
 
 Preserve the significance of `■` in memory scenes. Retain intentional Japanese glyphs when the characters discuss their shapes. The clues on the map and book must agree with both the initial riddle and the later explanation. Do not resolve the ambiguous кайдзин / кайтэй joke in advance or make the faded title character fully legible. Check voice variants before propagating a change across similar scenes.
 
