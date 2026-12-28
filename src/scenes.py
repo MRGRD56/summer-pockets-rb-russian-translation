@@ -10,7 +10,10 @@ from siglus_ssu import common, dat, pck
 
 from .capture_text import capture_names
 from .lettering import (
+    LINE_WIDTH,
+    MONOLOGUE,
     choice_text,
+    log_width,
     quote_dialogue,
     reading,
     smalltext,
@@ -118,8 +121,13 @@ def build(game, stage, *, quotes=False, target=None):
             if mode == "text":
                 value = story_line(j, i, value, rows)
                 lines = value.split("\n")
-                if len(lines) > 4 or max(map(width, lines)) > 1316:
+                size = 32 if key == MONOLOGUE else 34
+                # Allow for the separator just before a forced line break.
+                limit = 1316 if j in (200, 483) else LINE_WIDTH + 6
+                if len(lines) > 4 or max(width(line, size) for line in lines) > limit:
                     raise ValueError(f"Реплика {j}:{i} не помещается в окно")
+                if j not in (200, 483) and max(map(log_width, lines)) > 1200:
+                    raise ValueError(f"Реплика {j}:{i} заходит на полосу прокрутки журнала")
             elif value:
                 value = formats[mode](value)
             missing = set(map(ord, value)) - glyphs

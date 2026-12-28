@@ -72,8 +72,13 @@ def choice_text(s):
     return smalltext(s.replace("..", "±"))
 
 
-def width(formatted):
-    return sum(STEP if ord(c) <= 255 else CELL for c in formatted)
+def width(formatted, size=34):
+    narrow_step = (size + 1) // 2 - 14
+    return sum(narrow_step if ord(c) <= 255 else size - 14 for c in formatted)
+
+
+def log_width(formatted):
+    return sum(3 if ord(c) <= 255 else 18 for c in formatted)
 
 
 def padding(pixels):
@@ -111,15 +116,22 @@ def quote_dialogue(rows, kinds):
             rows[end] += "＂"
 
 
+# The name box, full-screen captions and the battle log have their own origins.
+# Window 0 starts at 7 + 362. Keep its right edge clear of the animated cursor.
+LINE_WIDTH = 1228
+MONOLOGUE = (41, 157)
+SHORT_SHOUTS = {111: 1249, 465: 1415, 466: 185, 467: 185}
+
+
 def story_line(j, i, text, rows):
     if (j, i) in emphasis:
         s = shout(text)
-        if max(sum(34 if ord(c) > 255 else 10 for c in line) for line in s.split("\n")) > 1300:
+        size = 47 if SHORT_SHOUTS.get(j) == i else 48
+        if max(width(line, size) for line in s.split("\n")) > LINE_WIDTH:
             raise ValueError(f"Реплика {j}:{i} не помещается при увеличенном кегле")
         return s
     if (j, i) == (5, 3547):
         return text.translate(whisper_codes).replace(" ", "　").replace("—", "―")
-    s = typeset(text)
     # Full-screen narration in window 4. Two sentences resume after a pause.
     if (
         j == 200
@@ -128,10 +140,18 @@ def story_line(j, i, text, rows):
         or j == 483
         and (1608 <= i <= 1634 or i == 1909)
     ):
-        tail = typeset(rows[j, i + 1]) if j == 200 and i in (9, 12) else ""
+        s = typeset(text, limit=1310)
+        tail = typeset(rows[j, i + 1], limit=1310) if j == 200 and i in (9, 12) else ""
         if "\n" in s + tail:
             raise ValueError(f"Слишком длинная надпись {j}:{i}")
         return padding((1332 - width(s + tail)) // 2) + s
+    if (j, i) == MONOLOGUE:
+        # The log keeps the same breaks. Its 18/3 cells are wider than
+        # the 18/2 cells in the 32 px message, so fit the log first.
+        # Use the full cell for г here. Its narrow code would have only
+        # 10 px in the message for a 12 px glyph.
+        return typeset(text, limit=1195, measure=log_width).replace(cell("г"), "г")
+    s = typeset(text)
     if (j, i) == (184, 84):
         return padding(1110 - width(s)) + s
     return s
@@ -143,28 +163,26 @@ def reading(text):
     return "　" * 7 + smalltext(text) + "　" * 7 if text.strip() else text
 
 
-# Reserve space for the engine's separator before a forced line break.
-LINE_WIDTH = 1310
 DIALOGUE = "— "
 KEEP_NEXT = set("а и в к о с у я без во до за из ко на не ни об от по со".split())
 KEEP_PREV = {"ли", "бы", "же", "—", "–", "-"}
 
 
-def wrap_line(text):
+def wrap_line(text, limit, measure):
     formatted = format_story(text)
-    if width(formatted) <= LINE_WIDTH:
+    if measure(formatted) <= limit:
         return formatted
     # Match the advance of the visible prefix in both the message box and log.
     indent = padding(width(format_story(DIALOGUE))) if text.startswith(DIALOGUE) else ""
     words = text.split()
-    sizes = [width(format_story(word)) for word in words]
+    sizes = [measure(format_story(word)) for word in words]
     rows = []
     start = 0
     while start < len(words):
         prefix = indent if rows else ""
-        used = width(prefix) - GAP
+        used = measure(prefix) - GAP
         end = start
-        while end < len(words) and used + GAP + sizes[end] <= LINE_WIDTH:
+        while end < len(words) and used + GAP + sizes[end] <= limit:
             used += GAP + sizes[end]
             end += 1
         if end == start:
@@ -179,8 +197,8 @@ def wrap_line(text):
     return " \n".join(rows)
 
 
-def typeset(s):
-    return " \n".join(wrap_line(part) for part in s.split("\n"))
+def typeset(s, *, limit=LINE_WIDTH, measure=width):
+    return " \n".join(wrap_line(part, limit, measure) for part in s.split("\n"))
 
 
 @lru_cache(maxsize=256)

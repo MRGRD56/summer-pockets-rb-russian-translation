@@ -11,7 +11,7 @@ using System.Text;
 [assembly: AssemblyTitle("Summer Pockets REFLECTION BLUE — Русская версия")]
 [assembly: AssemblyDescription("Установка и удаление перевода для английской версии игры")]
 [assembly: AssemblyProduct("Summer Pockets REFLECTION BLUE · RU")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 namespace SummerRU
 {

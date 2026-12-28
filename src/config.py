@@ -70,7 +70,7 @@ sizes = {
     "MWND.000.NAME_MOJI_SIZE": "34",
     "MWND.000.MOJI_CNT": "138, 4",
     "MWND.000.RUBY_SIZE": "17",
-    "MWND.000.MESSAGE_POS": "280, 116",
+    "MWND.000.MESSAGE_POS": "362, 116",
     "MWND.000.MOJI_SIZE": "34",
     "MWND.000.MOJI_SPACE": "-14, 9",
     "MWND.004.MOJI_CNT": "175, 4",

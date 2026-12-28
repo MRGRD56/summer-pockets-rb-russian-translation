@@ -11,6 +11,8 @@ from siglus_ssu import dat
 
 from .lettering import (
     CYR,
+    MONOLOGUE,
+    SHORT_SHOUTS,
     name_codes,
     narrow,
     shout_codes,
@@ -120,6 +122,32 @@ def u(*v):
 
 
 menus = (282, 288, 297, 298, 322, 328, 329, 332, 333, 334, 335, 344, 353, 364, 366)
+
+
+def monologue_size(h, sec):
+    # Keep existing instruction offsets for saves, voice cues and read flags.
+    # Two five-byte line markers branch to size(32) and size(), respectively.
+    code = sec[1]
+    start, end = 13056, 13102
+    assert code[start + 32 : end] == b"\x02" + u(20, MONOLOGUE[1]) + b"\x31" + u(69)
+    assert code[15313:15332] == b"\x08\x02" + u(10, 16) + b"\x02" + u(10, 48)
+    assert code[15472:15482] == b"\x08\x02" + u(10, 16)
+    small = code[15313:15328] + u(32) + code[15332:15358]
+    reset = code[15472:15504]
+    assert code[-1] == 22
+    code.pop()
+    # Skip the appended commands on fall-through to the original EOF.
+    code += b"\x10" + u(h[8] + 4)
+    for at, command in ((start, small), (end, reset)):
+        line = code[at : at + 5]
+        assert line == b"\x01" + u(181)
+        sec[7] += u(len(code), at + 5)
+        code[at : at + 5] = b"\x10" + u(h[8])
+        code += line + command + b"\x10" + u(h[8] + 1)
+        h[8] += 2
+    sec[7] += u(len(code))
+    h[8] += 1
+    code.append(22)
 
 
 def team_layout(j, old):
@@ -251,12 +279,21 @@ def team_layout(j, old):
 
 
 def captions(j, src):
-    if j not in menus:
+    if j in SHORT_SHOUTS:
+        # A size(48) and its reset already surround each of these shouts.
+        text = b"\x02" + u(20, SHORT_SHOUTS[j]) + b"\x31"
+        assert src.count(text) == 1
+        at = src.index(text) - 130
+        assert src[at - 10 : at + 9] == b"\x08\x02" + u(10, 16) + b"\x02" + u(10, 48)
+        return src[: at + 5] + u(47) + src[at + 9 :], []
+    if j not in menus and j != MONOLOGUE[0]:
         return src, []
     h = list(struct.unpack_from("<33I", src))
     order = [1, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 3, 5]
     sec = {i: bytearray(src[h[i] : h[k]]) for i, k in zip(order, order[1:])}
     old = sec[1]
+    if j == MONOLOGUE[0]:
+        monologue_size(h, sec)
     edits = team_layout(j, old)
     if j in (297, 298, 329):
         edits = preview_calls(j, src, old, 1575 + h[20])
