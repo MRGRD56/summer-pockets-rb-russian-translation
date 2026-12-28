@@ -42,6 +42,16 @@ namespace SummerRU
             public string name, before, after;
             public bool image;
             public int length;
+            public long offset;
+            public byte[] Apply(BinaryReader br, byte[] old)
+            {
+                br.BaseStream.Position = offset;
+                byte[] data;
+                using (var input = new BinaryReader(new DeflateStream(new MemoryStream(br.ReadBytes(length)), CompressionMode.Decompress)))
+                    data = Delta.Apply(input, old, image);
+                if (Delta.Digest(data) != after) throw new InvalidDataException("Ошибка проверки файла " + name);
+                return data;
+            }
             public Entry(BinaryReader br)
             {
                 name = br.ReadString(); before = br.ReadString(); after = br.ReadString();
@@ -78,7 +88,7 @@ namespace SummerRU
             lnk.Save();
             if (!File.Exists(filename)) throw new IOException("Не удалось создать ярлык.");
         }
-        public void Run(string mode, bool import, string output = null)
+        public void Run(string mode, bool import, string output = null, bool? quotes = null)
         {
             bool manual = mode == "check-manual";
             string staging = root;
@@ -102,7 +112,7 @@ namespace SummerRU
             using (var src = Assembly.GetExecutingAssembly().GetManifestResourceStream("patch"))
             using (var br = new BinaryReader(src))
             {
-                if (br.ReadString() != "SPRB-RU/3") throw new InvalidDataException();
+                if (br.ReadString() != "SPRB-RU/4") throw new InvalidDataException();
                 using (var hash = SHA256.Create())
                     if (BitConverter.ToString(hash.ComputeHash(held)).Replace("-", "") != br.ReadString())
                         throw new IOException("Эта сборка игры не поддерживается. Нужна версия с SiglusEngine 1.1.134.0 и английским переводом Alka.");
@@ -111,22 +121,42 @@ namespace SummerRU
                 if (count < 1 || count > 10000) throw new InvalidDataException();
                 var entries = new List<Entry>();
                 for (int i = 0; i < count; i++) entries.Add(new Entry(br));
+                Entry quoted = new Entry(br);
+                int scene = entries.FindIndex(e => e.name == "Scene.pck");
+                if (scene < 0 || quoted.name != "Scene.pck" || quoted.before != entries[scene].before)
+                    throw new InvalidDataException();
+                Entry dashed = entries[scene];
+                foreach (Entry e in entries)
+                {
+                    e.offset = br.BaseStream.Position;
+                    br.BaseStream.Position += e.length;
+                }
+                quoted.offset = src.Position;
+                src.Position += quoted.length;
+                if (br.ReadString() != "END" || src.Position != src.Length) throw new InvalidDataException();
                 bool installed = File.Exists(PathOf(Marker)), haveReg = File.Exists(PathOf(Reg)), ownLink = false;
                 if (installed && (output != null || manual))
                     throw new IOException("Для уже установленного перевода используйте --check.");
-                long first = src.Position;
                 src.Position = 0;
                 string build;
                 using (var hash = SHA256.Create()) build = BitConverter.ToString(hash.ComputeHash(src)).Replace("-", "");
-                src.Position = first;
+                bool currentQuotes = false;
+                string linkHash = "";
                 foreach (string s in new[] { "dat", "g00", "manual", "SummerRU", Orig, Orig + @"\dat", Orig + @"\g00" }) Guard(PathOf(s));
-                if (manual) Expect(PathOf(Reg), "");
+                if (manual)
+                {
+                    Expect(PathOf(Reg), "");
+                    currentQuotes = File.Exists(PathOf(quoted.name)) && Delta.Digest(PathOf(quoted.name)) == quoted.after;
+                }
                 else if (installed)
                 {
                     var lines = File.ReadAllLines(PathOf(Marker));
-                    if (lines.Length != 3 || lines[0] != build || !(lines[1] == "0" || lines[1] == "1"))
+                    if (lines.Length != 4 || lines[0] != build || !(lines[1] == "0" || lines[1] == "1")
+                        || !(lines[3] == "quotes" || lines[3] == "dash"))
                         throw new IOException("Установлен другой выпуск перевода. Для отката используйте установщик этого выпуска.");
                     haveReg = lines[1] == "1";
+                    currentQuotes = lines[3] == "quotes";
+                    linkHash = lines[2];
                     // Shell metadata may change when a shortcut is moved or used.
                     // User-edited shortcuts must not prevent restoring the game.
                     ownLink = File.Exists(PathOf(Link)) && Delta.Digest(PathOf(Link)) == lines[2];
@@ -139,6 +169,8 @@ namespace SummerRU
                     Expect(PathOf("SummerRU"), ""); Expect(PathOf(Link), "");
                     if (haveReg) Expect(PathOf(Reg), regHash);
                 }
+                bool wantQuotes = quotes ?? currentQuotes;
+                if (installed || manual ? currentQuotes : wantQuotes) entries[scene] = quoted;
                 int iFile = 0;
                 foreach (Entry e in entries)
                 {
@@ -146,10 +178,21 @@ namespace SummerRU
                     Expect(PathOf(e.name), installed || manual ? e.after : e.before);
                     if (installed && e.before != "") Expect(PathOf(Path.Combine(Orig, e.name)), e.before);
                 }
-                if (mode == "check" || manual || (mode == "install" && installed)) { report(100, "Проверка завершена"); return; }
+                bool change = mode == "install" && installed && currentQuotes != wantQuotes;
+                if (mode == "check" || manual || (mode == "install" && installed && !change)) { report(100, "Проверка завершена"); return; }
+                string style = wantQuotes ? "quotes" : "dash";
+                string marker = build + "\n" + (haveReg ? "1" : "0") + "\n";
                 using (var tx = new Changes(staging))
                 {
-                    if (installed)
+                    if (change)
+                    {
+                        report(40, "Меняю оформление прямой речи…");
+                        Entry next = wantQuotes ? quoted : dashed;
+                        byte[] old = File.ReadAllBytes(PathOf(Path.Combine(Orig, next.name)));
+                        tx.Replace(next.name, next.Apply(br, old));
+                        tx.Replace(Marker, Encoding.UTF8.GetBytes(marker + linkHash + "\n" + style));
+                    }
+                    else if (installed)
                     {
                         report(25, "Возвращаю исходные файлы…");
                         iFile = 0;
@@ -171,13 +214,8 @@ namespace SummerRU
                             string msg = e.image ? "Собираю русские надписи и меню…" : "Готовлю сценарий, шрифты и данные…";
                             report(18 + 66 * iFile++ / count, msg);
                             byte[] old = e.before == "" ? new byte[0] : File.ReadAllBytes(PathOf(e.name));
-                            byte[] block = br.ReadBytes(e.length), after;
-                            using (var input = new BinaryReader(new DeflateStream(new MemoryStream(block), CompressionMode.Decompress)))
-                                after = Delta.Apply(input, old, e.image);
-                            if (Delta.Digest(after) != e.after) throw new InvalidDataException("Ошибка проверки файла " + e.name);
-                            tx.Stage(e.name, after);
+                            tx.Stage(e.name, e.Apply(br, old));
                         }
-                        if (br.ReadString() != "END" || src.Position != src.Length) throw new InvalidDataException();
                         if (output != null)
                         {
                             tx.Export(output);
@@ -186,7 +224,7 @@ namespace SummerRU
                         }
                         string link = tx.Fresh(Link);
                         Shortcut(link, game, root);
-                        tx.Stage(Marker, Encoding.UTF8.GetBytes(build + "\n" + (haveReg ? "1" : "0") + "\n" + Delta.Digest(link)));
+                        tx.Stage(Marker, Encoding.UTF8.GetBytes(marker + Delta.Digest(link) + "\n" + style));
                         var copied = new List<string>();
                         if (import && CanImport(root))
                         {
@@ -213,7 +251,7 @@ namespace SummerRU
                     }
                     tx.Finish();
                 }
-                report(100, installed ? "Исходные файлы восстановлены" : "Русская версия установлена");
+                report(100, change ? "Оформление изменено" : installed ? "Исходные файлы восстановлены" : "Русская версия установлена");
             }
         }
     }
@@ -253,6 +291,12 @@ namespace SummerRU
             undo.Push(() => File.Move(dst, src));
         }
         public void Put(string name) { Move(Path.Combine(work, name), Live(name)); }
+        public void Replace(string name, byte[] data)
+        {
+            Stage(name, data);
+            Move(Live(name), Fresh(name + ".previous"));
+            Put(name);
+        }
         public void Take(string name) { Move(Live(name), Fresh(name)); }
         public void Backup(string name) { Move(Live(name), Stored(name)); }
         public void Restore(string name) { Move(Stored(name), Live(name)); }

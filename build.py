@@ -72,7 +72,7 @@ def package(game, stage, work):
     make = compile_cs(work / "Make.exe", [INSTALLER / "Delta.cs", INSTALLER / "Make.cs"])
     payload = work / "patch.bin"
     reg = next(row[2] for row in resources() if row[1] == "reg.ini")
-    subprocess.run([make, game, stage, payload, reg], check=True)
+    subprocess.run([make, game, stage, payload, reg, work / "quotes.pck"], check=True)
     return compile_cs(
         work / FILENAME,
         [INSTALLER / f"{n}.cs" for n in ("Delta", "Package", "Setup")],
@@ -147,6 +147,19 @@ def test(setup, game, stage):
             a, b = pixels(a), pixels(b)
         assert a == b, rel
     installed = manifest(game)
+    scene = Path("Scene.pck")
+    quoted = sha(game.parent / "quotes.pck")
+    assert installed[scene] != quoted
+    run(setup, game, "install", True, "--quotes")
+    run(setup, game, "check")
+    run(setup, game, "install")
+    switched = manifest(game)
+    assert switched[scene] == quoted
+    assert {p for p in installed if installed[p] != switched[p]} == {
+        scene, Path("SummerRU/version.txt")
+    }
+    run(setup, game, "install", True, "--dash")
+    assert manifest(game) == installed
     font = game / "dat/ru-round.ttf"
     original = font.read_bytes()
     font.write_bytes(original[:64])
@@ -155,10 +168,19 @@ def test(setup, game, stage):
     assert manifest(game) == installed
     run(setup, game, "restore")
     assert manifest(game) == before
-    print("Ручная установка, установка через мастер и откат прошли проверку.")
+    manual_quotes = game.parent / "Кавычки"
+    run(setup, game, "prepare", True, manual_quotes, "--quotes")
+    assert sha(manual_quotes / scene) == quoted
+    shutil.copyfile(game / "SiglusEngine.exe", manual_quotes / "SiglusEngine.exe")
+    run(setup, manual_quotes, "check-manual")
+    run(setup, game, "install", True, "--quotes")
+    assert sha(game / scene) == quoted
+    run(setup, game, "restore")
+    assert manifest(game) == before
+    print("Оба оформления, переключение, ручная установка и откат прошли проверку.")
 
 
-def build(source, work, check, manual, repacked, adapt_text):
+def build(source, work, check, manual, repacked, adapt_text, quotes):
     game = work / "original"
     stage = work / "stage"
     dist = ROOT / "dist"
@@ -168,7 +190,9 @@ def build(source, work, check, manual, repacked, adapt_text):
     fonts.write_fonts(stage)
     config.write_cfg(game, work, stage)
     database.build_all(game, work, stage)
-    scenes.build(game, stage)
+    scenes.build(game, stage, quotes=quotes)
+    if not manual:
+        scenes.build(game, stage, quotes=True, target=work / "quotes.pck")
     if check:
         print("Совместимость, сценарий, шрифты и таблицы проверены.")
         return
@@ -217,12 +241,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Как --repacked, но допустить отличия в заменяемых строках второго языка при том же японском оригинале и коде сцен",
     )
+    parser.add_argument("--quotes", action="store_true", help="Обычные кавычки для --manual")
     args = parser.parse_args()
+    if args.quotes and not args.manual:
+        parser.error("--quotes применяется с --manual. Установщик включает оба оформления.")
     start = perf_counter()
     temp = ROOT / ".build"
     temp.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=temp) as td:
         build(
-            args.game.resolve(), Path(td), args.check, args.manual, args.repacked, args.adapt_text
+            args.game.resolve(), Path(td), args.check, args.manual, args.repacked, args.adapt_text,
+            args.quotes,
         )
     print(f"Готово за {perf_counter() - start:.1f} с.")

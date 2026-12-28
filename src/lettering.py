@@ -81,6 +81,36 @@ def padding(pixels):
     return "　" * cells + THIN * round(rem / STEP)
 
 
+# Some speech is split across IDs for pauses, ruby or other effects.
+# Close on the last visible Russian fragment, including final punctuation.
+SPEECH_END = {
+    (51, 209): 212, (52, 997): 999, (52, 1075): 1077,
+    (54, 205): 207, (54, 272): 274, (91, 862): 865, (105, 157): 158,
+    (137, 828): 829, (137, 1076): 1077, (137, 1153): 1154,
+    (154, 284): 285, (154, 360): 361, (154, 402): 403, (208, 631): 633,
+    (254, 217): 219, (266, 86): 88, (278, 883): 886, (278, 918): 921,
+    (278, 939): 942, (278, 963): 966, (278, 1028): 1031, (278, 1120): 1123,
+    (278, 1166): 1169, (278, 1298): 1301, (278, 1317): 1320, (392, 623): 629,
+    (392, 638): 644, (446, 136): 137, (475, 549): 550, (512, 8455): 8457,
+    (512, 8459): 8460, (515, 17): 20,
+}
+
+
+def quote_dialogue(rows, kinds):
+    # Both fonts map this full cell to the straight ASCII quotation mark.
+    # 218:379 is a separator before a date on a photograph.
+    for key, text in rows.items():
+        if kinds[key] not in ("text", "line") or not text or key == (218, 379):
+            continue
+        if text.startswith(DIALOGUE) or (key[0] in (198, 388) and text.startswith("—")):
+            j, i = key
+            end = j, SPEECH_END.get(key, i)
+            rows[key] = "＂" + text.removeprefix(DIALOGUE)
+            if not rows[end] or rows[end][-1].isspace():
+                raise ValueError(f"Проверьте место закрывающей кавычки в реплике {j}:{i}")
+            rows[end] += "＂"
+
+
 def story_line(j, i, text, rows):
     if (j, i) in emphasis:
         s = shout(text)
@@ -113,69 +143,44 @@ def reading(text):
     return "　" * 7 + smalltext(text) + "　" * 7 if text.strip() else text
 
 
-preps = set(
-    "и а но что или да не ни как без до для из по о об обо в на с у к от со во ко за из-за под над про при для же то это по ли я ты мы он вы её его ну тоже чтобы из-под перед если".split()
-)
+# Reserve space for the engine's separator before a forced line break.
+LINE_WIDTH = 1310
+DIALOGUE = "— "
+KEEP_NEXT = set("а и в к о с у я без во до за из ко на не ни об от по со".split())
+KEEP_PREV = {"ли", "бы", "же", "—", "–", "-"}
 
 
-def lines_of(s, limit=1260):
-    if len(s) < 42 or width(format_story(s)) <= limit:
-        return [s]
-    words = s.split()
-    sizes = [width(format_story(w)) for w in words]
-    count = len(words)
-    if not count:
-        return [""]
-    if max(sizes) > limit:
-        raise ValueError("Слишком длинное слово в строке «" + s + "»")
-    # Penalize orphans and avoid ending the row on a short function word.
-    numrows = 1
-    used = 0
-    for w in sizes:
-        if used + w > limit:
-            numrows += 1
-            used = 0
-        used += w + GAP
-    avg = (sum(sizes) + (count - numrows) * GAP) / numrows
-    prev = {0: (0.0, [])}
-    for ln in range(numrows):
-        opts = {}
-        for i, (cost, lines) in prev.items():
-            used = -GAP
-            for j in range(i, count):
-                used += GAP + sizes[j]
-                if used > limit:
-                    break
-                last = ln == numrows - 1
-                if last != (j == count - 1):
-                    continue
-                error = (
-                    cost + ((used - avg * (0.85 if last else 1 + 0.15 / (numrows - 1))) / 160) ** 2
-                )
-                if not last:
-                    if words[j].lower() in preps:
-                        error += 8
-                    if words[j] in ("—", "–", "-") or words[j + 1] in (
-                        "ли",
-                        "бы",
-                        "же",
-                        "—",
-                        "–",
-                        "-",
-                    ):
-                        error += 20
-                    if words[j].endswith((".", ",", "!", "?", "…", ";", ":")):
-                        error -= 1.5
-                best = opts.get(j + 1)
-                if best is None or error < best[0]:
-                    opts[j + 1] = error, lines + [" ".join(words[i : j + 1])]
-        prev = opts
-    return prev[count][1]
+def wrap_line(text):
+    formatted = format_story(text)
+    if width(formatted) <= LINE_WIDTH:
+        return formatted
+    # Match the advance of the visible prefix in both the message box and log.
+    indent = padding(width(format_story(DIALOGUE))) if text.startswith(DIALOGUE) else ""
+    words = text.split()
+    sizes = [width(format_story(word)) for word in words]
+    rows = []
+    start = 0
+    while start < len(words):
+        prefix = indent if rows else ""
+        used = width(prefix) - GAP
+        end = start
+        while end < len(words) and used + GAP + sizes[end] <= LINE_WIDTH:
+            used += GAP + sizes[end]
+            end += 1
+        if end == start:
+            raise ValueError("Слишком длинное слово в строке «" + text + "»")
+        # Only keep a short preposition or particle with its neighbour.
+        # Never move a clause just to make the lines equally long.
+        if end < len(words) and end > start + 1:
+            if words[end - 1].lower() in KEEP_NEXT or words[end] in KEEP_PREV:
+                end -= 1
+        rows.append(prefix + format_story(" ".join(words[start:end])))
+        start = end
+    return " \n".join(rows)
 
 
 def typeset(s):
-    rows = [line for part in s.split("\n") for line in lines_of(part)]
-    return " \n".join(format_story(line) for line in rows)
+    return " \n".join(wrap_line(part) for part in s.split("\n"))
 
 
 @lru_cache(maxsize=256)

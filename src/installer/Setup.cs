@@ -11,7 +11,7 @@ using System.Text;
 [assembly: AssemblyTitle("Summer Pockets REFLECTION BLUE — Русская версия")]
 [assembly: AssemblyDescription("Установка и удаление перевода для английской версии игры")]
 [assembly: AssemblyProduct("Summer Pockets REFLECTION BLUE · RU")]
-[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace SummerRU
 {
@@ -22,9 +22,16 @@ namespace SummerRU
         {
             if (args.Length > 0)
             {
-                bool import = args.Length == 3 && args[0] == "--install" && args[2] == "--import";
-                bool prepare = args.Length == 3 && args[0] == "--prepare";
-                if (!import && !prepare && (args.Length != 2 || !(args[0] == "--install" || args[0] == "--restore" || args[0] == "--check" || args[0] == "--check-manual"))) return 2;
+                bool prepare = args[0] == "--prepare", install = args[0] == "--install", import = false;
+                bool? quotes = null;
+                int required = prepare ? 3 : 2;
+                if (args.Length < required || !(install || prepare || args[0] == "--restore" || args[0] == "--check" || args[0] == "--check-manual")) return 2;
+                for (int i = required; i < args.Length; i++)
+                {
+                    if (install && !import && args[i] == "--import") import = true;
+                    else if ((prepare || install) && quotes == null && (args[i] == "--quotes" || args[i] == "--dash")) quotes = args[i] == "--quotes";
+                    else return 2;
+                }
                 try
                 {
                     Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true });
@@ -35,7 +42,7 @@ namespace SummerRU
                         if (x / 10 == old) return;
                         old = x / 10;
                         Console.WriteLine("{0}%  {1}", x, msg);
-                    }).Run(args[0].Substring(2), import, prepare ? args[2] : null);
+                    }).Run(args[0].Substring(2), import, prepare ? args[2] : null, quotes);
                     return 0;
                 }
                 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
@@ -126,9 +133,11 @@ namespace SummerRU
         readonly Color ink = Color.FromArgb(20, 54, 77), muted = Color.FromArgb(69, 96, 112), accent = Color.FromArgb(6, 119, 145);
         readonly TextBox path = new TextBox();
         readonly CheckBox migrate = new CheckBox();
+        readonly RadioButton dash = new RadioButton(), quotes = new RadioButton();
         readonly ProgressBar bar = new ProgressBar();
         Label info, heading, status;
-        Button main, browse, close;
+        Button main, browse, close, restore;
+        bool currentQuotes;
         bool busy = false, installed = false, done = false;
         Label Caption(string text, int x, int y, int w, int h, float size, Color color, FontStyle style = FontStyle.Regular)
         {
@@ -169,7 +178,7 @@ namespace SummerRU
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
-            ClientSize = new Size(660, 545);
+            ClientSize = new Size(660, 620);
             Controls.Add(new Coast { Bounds = new Rectangle(0, 0, 660, 162) });
             heading = Caption("", 27, 181, 608, 38, 26, ink, FontStyle.Bold);
             info = Caption("", 29, 224, 605, 55, 16, muted);
@@ -182,13 +191,29 @@ namespace SummerRU
                 using (var dialog = new FolderBrowserDialog { Description = "Выберите папку, где находится SiglusEngine.exe", ShowNewFolderButton = false, SelectedPath = path.Text })
                     if (dialog.ShowDialog(this) == DialogResult.OK) path.Text = dialog.SelectedPath;
             };
+            Caption("Прямая речь", 29, 361, 600, 24, 15, ink, FontStyle.Bold);
+            dash.Text = "Тире     — Доброе утро!";
+            quotes.Text = "Кавычки     \"Доброе утро!\"";
+            dash.Bounds = new Rectangle(32, 388, 277, 32);
+            quotes.Bounds = new Rectangle(323, 388, 305, 32);
+            dash.Checked = true;
+            foreach (var option in new[] { dash, quotes })
+            {
+                option.ForeColor = ink;
+                option.Font = new Font("Segoe UI", 17, FontStyle.Regular, GraphicsUnit.Pixel);
+                option.Cursor = Cursors.Hand;
+                Controls.Add(option);
+            }
             migrate.Text = "Скопировать открытые сцены и отметки о прочитанном из «Документов»";
-            migrate.Bounds = new Rectangle(32, 365, 605, 26);
+            migrate.Bounds = new Rectangle(32, 433, 605, 26);
             migrate.Checked = true; migrate.ForeColor = ink; Controls.Add(migrate);
-            status = Caption("", 29, 404, 607, 50, 15, muted);
-            bar.Bounds = new Rectangle(32, 374, 596, 9); bar.Visible = false; Controls.Add(bar);
-            main = ButtonAt("", 388, 471, 240, 46, true);
-            close = ButtonAt("Закрыть", 249, 471, 128, 46, false);
+            status = Caption("", 29, 475, 607, 58, 15, muted);
+            bar.Bounds = new Rectangle(32, 443, 596, 9); bar.Visible = false; Controls.Add(bar);
+            restore = ButtonAt("Вернуть оригинал", 32, 545, 194, 46, false);
+            restore.Click += Run;
+            main = ButtonAt("", 388, 545, 240, 46, true);
+            close = ButtonAt("Закрыть", 249, 545, 128, 46, false);
+            quotes.CheckedChanged += delegate { if (installed && !busy && !done) main.Enabled = currentQuotes != quotes.Checked; };
             close.Click += delegate { Close(); };
             main.Click += Run;
             AcceptButton = main; CancelButton = close;
@@ -202,20 +227,32 @@ namespace SummerRU
         {
             if (busy || done) return;
             installed = false;
-            bool valid = false;
+            bool valid = false, older = false;
             try
             {
                 string folder = path.Text.Trim();
                 valid = folder.Length > 0 && File.Exists(Path.Combine(folder, Package.Game));
                 installed = valid && File.Exists(Path.Combine(folder, Package.Marker));
                 migrate.Visible = valid && !installed && Package.CanImport(folder);
+                if (installed)
+                {
+                    var marker = File.ReadAllLines(Path.Combine(folder, Package.Marker));
+                    older = marker.Length != 4;
+                    currentQuotes = !older && marker[3] == "quotes";
+                    quotes.Checked = currentQuotes;
+                    dash.Checked = !currentQuotes;
+                }
             }
             catch (ArgumentException) { migrate.Visible = false; }
-            heading.Text = installed ? "Восстановление оригинала" : "Установка русского перевода";
-            info.Text = installed ? "Установщик проверит резервную копию и вернёт исходные файлы. Сохранения и настройки в папке savedata останутся на месте." : "Для английской версии Alka. Оригиналы останутся в папке SummerRU. Ярлык для запуска появится рядом с игрой.";
-            main.Text = installed ? "Вернуть оригинал" : "Установить перевод";
-            main.Enabled = valid;
-            status.Text = !valid ? "Выберите папку с файлом SiglusEngine.exe." : installed ? "Перед восстановлением закройте игру." : "Менять язык и региональные параметры Windows не придётся.";
+            catch (IOException) { valid = false; }
+            catch (UnauthorizedAccessException) { valid = false; }
+            heading.Text = installed ? "Русский перевод установлен" : "Установка русского перевода";
+            info.Text = installed ? "Закройте игру перед сменой оформления или возвратом оригинала. Сохранения и настройки останутся на месте." : "Для английской версии Alka. Оригиналы останутся в папке SummerRU. Ярлык для запуска появится рядом с игрой.";
+            main.Text = installed ? "Применить оформление" : "Установить перевод";
+            restore.Visible = installed && valid && !older;
+            dash.Enabled = quotes.Enabled = !older && (!installed || valid);
+            main.Enabled = valid && !installed;
+            status.Text = !valid ? "Выберите доступную папку с файлом SiglusEngine.exe." : older ? "Сначала верните оригинал установщиком предыдущего выпуска. Затем откройте этот установщик снова." : "С тире продолжение выровнено по первой букве реплики.\nС кавычками новая строка начинается от левого края.";
         }
         async void Run(object sender, EventArgs args)
         {
@@ -228,7 +265,9 @@ namespace SummerRU
             if (busy) return;
             var target = path.Text.Trim();
             bool copy = migrate.Visible && migrate.Checked;
+            bool revert = sender == restore, useQuotes = quotes.Checked;
             busy = true;
+            dash.Enabled = quotes.Enabled = restore.Visible = false;
             path.Enabled = browse.Enabled = main.Enabled = close.Enabled = migrate.Visible = false;
             bar.Visible = true;
             try
@@ -240,15 +279,14 @@ namespace SummerRU
                     previous = v;
                     BeginInvoke(new Action(() => { bar.Value = v; status.Text = msg; }));
                 });
-                await Task.Run(() => package.Run(installed ? "restore" : "install", copy));
+                await Task.Run(() => package.Run(revert ? "restore" : "install", copy, null, useQuotes));
                 done = true;
-                heading.Text = installed ? "Оригинал восстановлен" : "Всё готово";
-                info.Text = installed ? "Чтобы снова установить русскую версию, откройте этот установщик." : "Запускайте игру через Summer Pockets RU в папке игры.\nЗдесь же находится руководство — manual\\index.html.";
-                status.Text = installed ? "Папка сохранений оставлена без изменений." : copy ? "Общий прогресс скопирован. Старые сохранения остались в «Документах»." : "При повторном запуске установщик предложит вернуть оригинал.";
+                heading.Text = revert ? "Оригинал восстановлен" : installed ? "Оформление изменено" : "Всё готово";
+                info.Text = revert ? "Чтобы снова установить русскую версию, откройте этот установщик." : "Запускайте игру через Summer Pockets RU в папке игры.\nЗдесь же находится руководство — manual\\index.html.";
+                status.Text = revert ? "Папка сохранений оставлена без изменений." : copy ? "Общий прогресс скопирован. Старые сохранения остались в «Документах»." : "Сменить оформление или вернуть оригинал можно в этом же установщике.";
                 main.Text = "Запустить игру";
-                main.Enabled = !installed;
-                main.Visible = !installed;
-                if (installed) close.Left = 500;
+                main.Enabled = main.Visible = !revert;
+                if (revert) close.Left = 500;
             }
             catch (Exception ex)
             {

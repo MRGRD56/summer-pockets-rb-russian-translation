@@ -44,6 +44,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Verify the installed files and backup' }
 ```
 
+**Dialogue style (1.1.0 and later).** The default on a fresh install is a dash with hanging indentation. For straight double quotes without indentation append `--quotes` to `--install $game`, `--prepare $game $files` or `build.py $game --manual`. To switch an existing managed installation, close the game, verify the same installer and run `--install $game --quotes` or `--install $game --dash`, then `--check $game`. Omitting a style preserves the existing selection. A loaded slot can still display cached text. Check the next line.
+
 **Manual installation.** Use an independent full copy of the verified game. `& $setup --prepare $game $files | Out-Host` writes an overlay to a new directory outside the game, with an existing parent. Check the result before copying. For a source-only workflow use `build.py $game --manual` and `dist\overlay`. See [the manual procedure](../../../docs/installation.md#вручную). Move a matching `reg.ini` out of the copy, merge overlay contents into the copy and preserve unrelated files. Never replace the entire `dat` or `g00` directory. Verify the installer export with `--check-manual $copy`, or a source build with `check_game.py $copy --overlay $files`. Use only the matching verifier. The original game serves as rollback.
 
 **Restore.** For a verified installed version, run `& $setup --restore $game | Out-Host` with that exact installer. Check the return code, restored files and saved progress. The installer retains local saves and changed shortcuts. For a manual copy return to the original installation and keep progress from the copy separately. Do not delete a user's modified files.

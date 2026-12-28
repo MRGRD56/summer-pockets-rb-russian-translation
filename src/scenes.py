@@ -11,6 +11,7 @@ from siglus_ssu import common, dat, pck
 from .capture_text import capture_names
 from .lettering import (
     choice_text,
+    quote_dialogue,
     reading,
     smalltext,
     story_line,
@@ -56,7 +57,7 @@ def strings(blob):
     )
 
 
-def build(game, stage):
+def build(game, stage, *, quotes=False, target=None):
     """Keep the text editable. Reject accidental row removals or changed IDs."""
     src = game / "Scene.pck"
     glyphs = set.intersection(
@@ -101,6 +102,8 @@ def build(game, stage):
         or fixed
     ):
         raise ValueError("Изменились номера, типы или порядок строк в ru/scenes")
+    if quotes:
+        quote_dialogue(rows, kinds)
     output = {}
     for item in read_scenes(src):
         j = item["scene_no"]
@@ -125,7 +128,7 @@ def build(game, stage):
             if value != old:
                 output[key] = value
     assert not kinds
-    pack(src, stage / "Scene.pck", output)
+    pack(src, target or stage / "Scene.pck", output)
 
 
 def update_dat(b, new):

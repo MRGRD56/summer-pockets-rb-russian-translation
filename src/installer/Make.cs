@@ -68,17 +68,20 @@ namespace SummerRU
             var blobs = new List<byte[]>();
             using (var w = new BinaryWriter(File.Create(args[2])))
             {
-                w.Write("SPRB-RU/3");
+                w.Write("SPRB-RU/4");
                 w.Write(Delta.Digest(Path.Combine(root, "SiglusEngine.exe")));
                 // A portable installation may already omit reg.ini.
                 w.Write(args[3].ToUpperInvariant());
                 w.Write(files.Count);
+                // One extra delta after the regular manifest, from the same original.
+                files.Add("Scene.pck");
                 foreach (string rel in files)
                 {
                     bool add = rel.StartsWith("SummerRU\\") || rel.StartsWith("manual\\") || rel.EndsWith(".ttf");
                     string source = Path.Combine(root, rel);
                     if (add && File.Exists(source)) throw new InvalidDataException(source);
-                    byte[] a = add ? new byte[0] : File.ReadAllBytes(source), b = File.ReadAllBytes(Path.Combine(stage, rel));
+                    string target = blobs.Count == files.Count - 1 ? args[4] : Path.Combine(stage, rel);
+                    byte[] a = add ? new byte[0] : File.ReadAllBytes(source), b = File.ReadAllBytes(target);
                     string before = add ? "" : Delta.Digest(a), after = Delta.Digest(b);
                     bool img = rel.EndsWith(".g00", StringComparison.OrdinalIgnoreCase);
                     if (before == after) throw new InvalidDataException("Файл остался без изменений — " + rel);
@@ -99,7 +102,7 @@ namespace SummerRU
                 }
                 foreach (byte[] blob in blobs) w.Write(blob);
                 w.Write("END");
-                Console.WriteLine("Собран патч из {0} файлов, размер {1:N0} байт", files.Count, w.BaseStream.Length);
+                Console.WriteLine("Собран патч из {0} файлов, размер {1:N0} байт", files.Count - 1, w.BaseStream.Length);
             }
         }
     }
