@@ -8,6 +8,8 @@
 
 Неофициальный русификатор для Windows x64. Для установки нужна игра. Готовый патч проверен на английской сборке Alka с `SiglusEngine.exe` версии 1.1.134.0.
 
+Полный перевод сюжета и выборов, а также изображений.
+
 Русификатор подготовлен агентами Codex и вычитан GPT-6.3 Astra (Persistent).
 
 [**Скачать установщик**](https://github.com/MRGRD56/summer-pockets-rb-russian-translation/releases/latest/download/Summer-Pockets-RB-RU-Setup.exe) · [Все выпуски и контрольные суммы](https://github.com/MRGRD56/summer-pockets-rb-russian-translation/releases) · [Установка вручную](docs/installation.md#вручную) · [Другие версии игры](docs/versions.md)
