@@ -1,7 +1,7 @@
 # Русификатор Summer Pockets REFLECTION BLUE - полный перевод на русский
 
 <p align="center">
-  <img src="./docs/Recording-37s-optimized.gif" alt="Summer Pockets REFLECTION BLUE — обложка игры от Visual Arts / Key" width="460">
+  <img src="./docs/Recording-37s-optimized.gif" alt="Summer Pockets REFLECTION BLUE - пример геймплея с русификатором">
 </p>
 
 Неофициальный русификатор для Windows x64. Для установки нужна игра. Готовый патч проверен на английской сборке Alka с `SiglusEngine.exe` версии 1.1.134.0.
@@ -44,14 +44,6 @@
 Сценарий сверен с японской таблицей из этой сборки. Имена и названия переданы по системе Поливанова. В настройках можно выбрать округлый **Nunito** или более строгий **Manrope**. Оба шрифта подогнаны под особенности движка.
 
 Озвучка, музыка и видеоролики остались в оригинале. Сохранены фирменные логотипы, фоновые вывески, значимые для сюжета японские знаки и две подписи в титрах, чтение которых не удалось надёжно установить.
-
-## Скриншоты
-
-<img width="1917" height="1077" alt="image" src="https://github.com/user-attachments/assets/7fc54833-0891-4926-bdbf-50f7ee90b922" />
-
-<img width="1917" height="1076" alt="image" src="https://github.com/user-attachments/assets/819584a3-1605-442b-85e4-f5ee40cc7bd4" />
-
-<img width="1917" height="1075" alt="image" src="https://github.com/user-attachments/assets/12538bd5-3c0b-4c83-855b-d62bc78f4322" />
 
 ## Прогресс и удаление перевода
 
