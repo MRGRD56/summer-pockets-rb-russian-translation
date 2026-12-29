@@ -1,9 +1,7 @@
 # Русификатор Summer Pockets REFLECTION BLUE - полный перевод на русский
 
 <p align="center">
-  <a href="https://store.steampowered.com/app/3418570/Summer_Pockets_REFLECTION_BLUE/">
-    <img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3418570/3ecfde9ce2b88e00514a2986a5e8b8fc91b37420/header.jpg?t=1756793980" alt="Summer Pockets REFLECTION BLUE — обложка игры от Visual Arts / Key" width="460">
-  </a>
+  <img src="./docs/Recording-37s-optimized.gif" alt="Summer Pockets REFLECTION BLUE — обложка игры от Visual Arts / Key" width="460">
 </p>
 
 Неофициальный русификатор для Windows x64. Для установки нужна игра. Готовый патч проверен на английской сборке Alka с `SiglusEngine.exe` версии 1.1.134.0.
