@@ -18,6 +18,8 @@
 
 Установщик проверялся только на одной конкретной версии игры, на одной машине. Если установка стандартным способом не работает, можно попробовать передать установку/адаптацию перевода ИИ-агенту. Для этого в репозитории уже предусмотрен скилл.
 
+Если хотите поддержать перевод, буду рад любой сумме! [**CloudTips**](https://pay.cloudtips.ru/p/faf87500)
+
 Дальнейшее описание написано нейронкой.
 
 [**Скачать установщик**](https://github.com/MRGRD56/summer-pockets-rb-russian-translation/releases/latest/download/Summer-Pockets-RB-RU-Setup.exe) · [Все выпуски и контрольные суммы](https://github.com/MRGRD56/summer-pockets-rb-russian-translation/releases) · [Установка вручную](docs/installation.md#вручную) · [Другие версии игры](docs/versions.md)
